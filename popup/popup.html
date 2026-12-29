@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>VeriSnag</title>
+    <script>
+      // Apply the cached theme before first paint to avoid a light flash.
+      try {
+        if (localStorage.getItem("verisnag-theme") === "dark") {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (e) { /* storage may be unavailable */ }
+    </script>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --fg: #1f2328;
+        --muted: #6a737d;
+        --line: #e1e4e8;
+        --accent: #2563eb;
+        --accent-hover: #1d4ed8;
+        --primary-fg: #ffffff;
+        --ok: #1a7f37;
+        --bad: #cf222e;
+        --busy: #d29922;
+        --idle-dot: #9aa0a6;
+        --btn-bg: #f6f8fa;
+        --btn-hover: #eef1f4;
+        --tabs-bg: #fafbfc;
+        --warn-bg: #fff8c5;
+        --warn-line: #eac54f;
+      }
+      :root.dark {
+        --bg: #000000;
+        --fg: #f2f2f2;
+        --muted: #9a9a9a;
+        --line: #2b2b2b;
+        --accent: #3b82f6;
+        --accent-hover: #60a5fa;
+        --primary-fg: #000000;
+        --ok: #22c55e;
+        --bad: #f87171;
+        --busy: #fbbf24;
+        --idle-dot: #666666;
+        --btn-bg: #000000;
+        --btn-hover: #141414;
+        --tabs-bg: #000000;
+        --warn-bg: #1f1800;
+        --warn-line: #8a6a10;
+      }
+      * { box-sizing: border-box; }
+      body {
+        width: 360px;
+        margin: 0;
+        font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: var(--fg);
+        background: var(--bg);
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      header h1 { font-size: 13px; margin: 0; flex: 1; }
+      .dot, .mini-dot { border-radius: 50%; background: var(--idle-dot); flex: 0 0 auto; }
+      .dot { width: 9px; height: 9px; }
+      .mini-dot { width: 7px; height: 7px; }
+      .dot.on, .mini-dot.on { background: var(--ok); }
+      .dot.off, .mini-dot.off { background: var(--bad); }
+      .dot.busy, .mini-dot.busy { background: var(--busy); animation: pulse 1s infinite ease-in-out; }
+      @keyframes pulse { 50% { opacity: 0.35; } }
+      .tabs {
+        display: flex;
+        gap: 4px;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--line);
+        overflow-x: auto;
+        background: var(--tabs-bg);
+      }
+      .account-tab {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex: 0 0 auto;
+        max-width: 170px;
+        padding: 4px 8px;
+        font-size: 12px;
+        background: transparent;
+        border-color: transparent;
+        color: var(--muted);
+      }
+      .account-tab:hover:not(:disabled) { background: var(--btn-hover); }
+      .account-tab.active {
+        background: var(--bg);
+        border-color: var(--accent);
+        color: var(--fg);
+        font-weight: 600;
+      }
+      .account-tab .tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .account-tab.add-tab { color: var(--accent); border-style: dashed; border-color: var(--line); }
+      .account-tab.add-tab:hover { border-color: var(--accent); }
+      .account-row { display: flex; align-items: center; gap: 8px; }
+      .account-row p { flex: 1; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .rename-row { display: flex; gap: 6px; margin: 8px 0; }
+      .rename-row input { flex: 1; min-width: 0; }
+      .rename-row button { flex: 0 0 auto; }
+      section { padding: 12px; border-bottom: 1px solid var(--line); }
+      p { margin: 0 0 8px; color: var(--muted); }
+      label.field { display: block; margin-bottom: 8px; }
+      label.field span { display: block; margin-bottom: 3px; color: var(--muted); }
+      input[type="text"] {
+        width: 100%;
+        padding: 6px 8px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--bg);
+        color: var(--fg);
+        font: inherit;
+      }
+      input[type="text"]::placeholder { color: var(--muted); }
+      .row { display: flex; gap: 6px; }
+      .row > * { flex: 1; }
+      button {
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--btn-bg);
+        color: var(--fg);
+        font: inherit;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) { background: var(--btn-hover); }
+      button:disabled { opacity: 0.55; cursor: default; }
+      button.primary { background: var(--accent); border-color: var(--accent); color: var(--primary-fg); }
+      button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+      button.link { background: none; border: none; color: var(--accent); padding: 0; }
+      button.link:hover:not(:disabled) { background: none; color: var(--accent-hover); }
+      .code {
+        font: 700 28px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 2px;
+        text-align: center;
+        margin: 2px 0 4px;
+      }
+      .code.stale { color: var(--muted); font-weight: 400; }
+      .meta { text-align: center; color: var(--muted); margin-bottom: 10px; }
+      .warn {
+        background: var(--warn-bg);
+        border: 1px solid var(--warn-line);
+        border-radius: 6px;
+        padding: 6px 8px;
+        margin-bottom: 10px;
+      }
+      .toggles { display: flex; gap: 14px; margin: 10px 0; }
+      .toggles label { display: flex; align-items: center; gap: 5px; }
+      ul#history { list-style: none; margin: 0 0 8px; padding: 0; max-height: 132px; overflow: auto; }
+      ul#history li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 0;
+        border-top: 1px solid var(--line);
+      }
+      ul#history .hc { font-family: ui-monospace, monospace; font-weight: 700; }
+      ul#history .hm { flex: 1; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      ul#history button { padding: 2px 6px; font-size: 12px; }
+      .error { color: var(--bad); padding: 8px 12px; }
+      footer { padding: 8px 12px; color: var(--muted); font-size: 12px; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span id="dot" class="dot"></span>
+      <h1>VeriSnag</h1>
+      <button id="themeToggle" class="link" type="button">Dark</button>
+      <button id="openOptions" class="link">Options</button>
+    </header>
+
+    <nav id="tabs" class="tabs" aria-label="Accounts"></nav>
+
+    <section id="disconnected">
+      <p>Sign in once with Google — no setup needed.</p>
+      <div class="row">
+        <button id="connect" class="primary">Connect Gmail</button>
+        <button id="openOptions2">Options</button>
+      </div>
+    </section>
+
+    <section id="awaiting" hidden>
+      <p id="awaitingText">Approve access, then paste the code here.</p>
+      <label class="field">
+        <span>Authorization code or redirect URL</span>
+        <input id="manualCode" type="text" autocomplete="off" spellcheck="false" />
+      </label>
+      <div class="row">
+        <button id="submitCode" class="primary">Finish</button>
+        <button id="cancelConnect">Cancel</button>
+      </div>
+    </section>
+
+    <section id="connected" hidden>
+      <div class="account-row">
+        <p id="account">Watching Gmail</p>
+        <button id="rename" class="link">Rename</button>
+      </div>
+      <label id="renameField" class="field" hidden>
+        <span>Account label (blank to use the email address)</span>
+        <div class="rename-row">
+          <input id="renameInput" type="text" maxlength="60" autocomplete="off" spellcheck="false" />
+          <button id="renameSave" class="primary">Save</button>
+          <button id="renameCancel">Cancel</button>
+        </div>
+      </label>
+      <div id="code" class="code stale">—</div>
+      <div id="codeMeta" class="meta">No code captured yet</div>
+      <div id="clipboardWarn" class="warn" hidden>Clipboard write was blocked — use “Copy to clipboard”.</div>
+      <button id="copyLast" disabled>Copy to clipboard</button>
+
+      <div class="toggles">
+        <label><input id="autoCopy" type="checkbox" /> Auto-copy</label>
+        <label><input id="notify" type="checkbox" /> Notify</label>
+      </div>
+
+      <div class="row">
+        <button id="pollNow">Check now</button>
+        <button id="scanNow">Rescan mailbox</button>
+      </div>
+
+      <div class="row" style="margin-top: 6px">
+        <button id="standby">Standby (check often)</button>
+        <button id="stopStandby" hidden>Stop standby</button>
+      </div>
+      <div id="standbyStatus" class="meta" hidden></div>
+
+      <ul id="history"></ul>
+      <div class="row">
+        <button id="clearHistory">Clear history</button>
+        <button id="disconnect">Disconnect</button>
+      </div>
+    </section>
+
+    <div id="error" class="error" hidden></div>
+    <footer id="statusLine"></footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

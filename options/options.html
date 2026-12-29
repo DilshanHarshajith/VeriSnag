@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>VeriSnag — Options</title>
+    <script>
+      // Apply the cached theme before first paint to avoid a light flash.
+      try {
+        if (localStorage.getItem("verisnag-theme") === "dark") {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (e) { /* storage may be unavailable */ }
+    </script>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --fg: #1f2328;
+        --muted: #6a737d;
+        --line: #e1e4e8;
+        --accent: #2563eb;
+        --accent-hover: #1d4ed8;
+        --primary-fg: #ffffff;
+        --ok: #1a7f37;
+        --bad: #cf222e;
+        --code-bg: #f6f8fa;
+        --input-bg: #ffffff;
+        --btn-bg: #f6f8fa;
+        --btn-hover: #eef1f4;
+        --callout-bg: #f0f6ff;
+        --callout-warn-bg: #fff8e5;
+        --callout-warn-line: #d4a72c;
+      }
+      :root.dark {
+        --bg: #000000;
+        --fg: #f2f2f2;
+        --muted: #9a9a9a;
+        --line: #2b2b2b;
+        --accent: #3b82f6;
+        --accent-hover: #60a5fa;
+        --primary-fg: #000000;
+        --ok: #22c55e;
+        --bad: #f87171;
+        --code-bg: #000000;
+        --input-bg: #000000;
+        --btn-bg: #000000;
+        --btn-hover: #141414;
+        --callout-bg: #000512;
+        --callout-warn-bg: #140e00;
+        --callout-warn-line: #d4a72c;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0 auto;
+        max-width: 720px;
+        padding: 24px 20px 60px;
+        font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: var(--fg);
+        background: var(--bg);
+      }
+      .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      h2 { font-size: 15px; margin: 0 0 4px; }
+      p.sub { color: var(--muted); margin: 0 0 20px; }
+      fieldset {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px;
+        margin: 0 0 20px;
+      }
+      legend { font-weight: 600; padding: 0 6px; }
+      .hint { color: var(--muted); font-size: 12.5px; margin: 4px 0 12px; }
+      label.field { display: block; margin-bottom: 14px; }
+      label.field > span { display: block; margin-bottom: 4px; font-weight: 500; }
+      input[type="text"], input[type="number"], select {
+        width: 100%;
+        padding: 7px 9px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        font: inherit;
+        background: var(--input-bg);
+        color: var(--fg);
+      }
+      input::placeholder { color: var(--muted); }
+      button.link { background: none; border: none; color: var(--accent); padding: 0; font: inherit; }
+      button.link:hover:not(:disabled) { color: var(--accent-hover); background: none; }
+      input[type="range"] { width: 100%; }
+      .inline { display: flex; align-items: center; gap: 10px; }
+      .inline > * { flex: 1; }
+      .inline .fixed { flex: 0 0 auto; }
+      .checks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+      .checks label { display: flex; align-items: center; gap: 6px; }
+      .toggles label { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+      .row { display: flex; gap: 8px; margin-top: 10px; }
+      button {
+        padding: 7px 12px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: var(--btn-bg);
+        color: var(--fg);
+        font: inherit;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) { background: var(--btn-hover); }
+      button:disabled { opacity: 0.55; cursor: default; }
+      button.primary { background: var(--accent); border-color: var(--accent); color: var(--primary-fg); }
+      button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+      code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+      #status { margin: 0 0 20px; }
+      .ok { color: var(--ok); font-weight: 600; }
+      .bad { color: var(--bad); font-weight: 600; }
+      #connectStatus { margin-top: 10px; color: var(--muted); }
+      #accountList { list-style: none; margin: 0; padding: 0; }
+      #accountList li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 0;
+        border-top: 1px solid var(--line);
+      }
+      #accountList .account-name { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+      #accountList .account-state { color: var(--muted); font-size: 12.5px; }
+      #accountList button { flex: 0 0 auto; padding: 4px 9px; font-size: 12.5px; }
+      .out { font-family: ui-monospace, monospace; }
+
+      .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin: 0 0 20px; }
+      .tab {
+        padding: 8px 14px;
+        border: 1px solid transparent;
+        border-bottom: none;
+        border-radius: 8px 8px 0 0;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        margin-bottom: -1px;
+      }
+      .tab:hover { color: var(--fg); }
+      .tab.active {
+        background: var(--bg);
+        border-color: var(--line);
+        border-bottom-color: var(--bg);
+        color: var(--fg);
+        font-weight: 600;
+      }
+
+      .guide ol { padding-left: 22px; }
+      .guide ol > li { margin-bottom: 12px; }
+      .guide .step-title { font-weight: 600; }
+      .guide .sub { margin: 2px 0 0; color: var(--muted); }
+      .callout {
+        border-left: 3px solid var(--accent);
+        background: var(--callout-bg);
+        padding: 8px 12px;
+        border-radius: 0 6px 6px 0;
+        margin: 10px 0;
+      }
+      .callout.warn { border-color: var(--callout-warn-line); background: var(--callout-warn-bg); }
+      details.advanced { margin-top: 10px; }
+      details.advanced summary { cursor: pointer; color: var(--accent); font-weight: 500; }
+      details.advanced[open] summary { margin-bottom: 12px; }
+
+      .readme h1 { font-size: 19px; margin: 24px 0 8px; }
+      .readme h2 { font-size: 16px; margin: 22px 0 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+      .readme h3 { font-size: 14px; margin: 18px 0 6px; }
+      .readme p { color: var(--fg); }
+      .readme ul, .readme ol { padding-left: 22px; }
+      .readme li { margin: 2px 0; }
+      .readme pre {
+        background: var(--code-bg);
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        padding: 10px 12px;
+        overflow: auto;
+      }
+      .readme pre code { background: none; padding: 0; }
+      .readme blockquote {
+        margin: 10px 0;
+        padding: 2px 14px;
+        border-left: 3px solid var(--line);
+        color: var(--muted);
+      }
+      .readme table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 13px; }
+      .readme th, .readme td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+      .readme th { background: var(--code-bg); }
+      .readme hr { border: none; border-top: 1px solid var(--line); margin: 20px 0; }
+      .readme a { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <h1>VeriSnag</h1>
+      <button id="themeToggle" class="link" type="button">Dark theme</button>
+    </div>
+    <p class="sub">Reads one-time passcodes from your linked Gmail accounts and copies the newest one, with a tab per account in the popup.</p>
+
+    <p id="status">Loading…</p>
+
+    <nav class="tabs">
+      <button id="tabBtnSettings" class="tab active" type="button">Settings</button>
+      <button id="tabBtnHelp" class="tab" type="button">Help &amp; setup</button>
+      <button id="tabBtnReadme" class="tab" type="button">README</button>
+    </nav>
+
+    <div id="tabSettings">
+    <fieldset>
+      <legend>Gmail connection</legend>
+      <p class="hint">
+        VeriSnag includes its own Google OAuth client — no Google Cloud project, client ID, or consent screen setup needed.
+        Sign in once with Google and grant read-only access to the Gmail messages needed to find codes.
+      </p>
+      <div class="row">
+        <button id="connect" class="primary">Connect another Gmail account</button>
+      </div>
+      <p id="connectStatus"></p>
+
+      <details class="advanced">
+        <summary>Advanced: use your own OAuth client / manual redirect</summary>
+        <p class="hint">
+          For source builds and troubleshooting only. Your credentials are stored locally in the extension and sent only to Google.
+        </p>
+        <label class="toggles"><input id="useCustomOAuth" type="checkbox" /> Use my own Google OAuth client instead of the bundled one</label>
+        <label class="field">
+          <span>OAuth Client ID (Desktop app)</span>
+          <input id="clientId" type="text" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span>OAuth Client secret (Google requires this even with PKCE)</span>
+          <input id="clientSecret" type="text" placeholder="GOCSPX-…" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span>Sign-in redirect mode</span>
+          <select id="redirectMode">
+            <option value="auto">Automatic (loopback — recommended)</option>
+            <option value="extension">Extensions.allizom.org redirect</option>
+            <option value="manual">Manual paste (fallback)</option>
+          </select>
+        </label>
+        <p id="redirectNote" class="hint"></p>
+        <label class="field">
+          <span>Refresh token (optional — paste one to skip the sign-in flow)</span>
+          <input id="pastedRefreshToken" type="text" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span>Loopback redirect (used by Automatic mode)</span>
+          <div class="inline">
+            <input id="loopbackRedirect" type="text" readonly />
+            <button id="copyLoopback" class="fixed" type="button">Copy</button>
+          </div>
+        </label>
+        <label class="field">
+          <span>Published extension redirect</span>
+          <div class="inline">
+            <input id="extensionRedirect" type="text" readonly />
+            <button id="copyExtension" class="fixed" type="button">Copy</button>
+          </div>
+        </label>
+      </details>
+    </fieldset>
+
+    <fieldset>
+      <legend>Connected accounts</legend>
+      <p class="hint">Each account is polled and shown in its own tab in the popup, with its own OTP, history and preferences. Connect as many Gmail accounts as you like — VeriSnag is completely free with no account limit.</p>
+      <ul id="accountList"></ul>
+    </fieldset>
+
+    <fieldset>
+      <legend>Polling</legend>
+      <label class="field">
+        <span>Normal check frequency (minutes)</span>
+        <input id="pollMinutes" type="number" min="1" max="60" step="1" />
+      </label>
+      <p class="hint">
+        Standby mode is a temporary boost you switch on from the popup while you are waiting for a code —
+        it checks far more often, then turns itself off automatically after the set duration.
+      </p>
+      <label class="field">
+        <span>Standby check frequency (seconds)</span>
+        <input id="standbySeconds" type="number" min="5" max="600" step="1" />
+      </label>
+      <label class="field">
+        <span>Standby duration (minutes)</span>
+        <input id="standbyMinutes" type="number" min="1" max="240" step="1" />
+      </label>
+      <div class="row">
+        <button id="stopStandbyOptions">Stop standby</button>
+      </div>
+      <p id="standbyNote" class="hint"></p>
+      <label class="field">
+        <span>Only look at mail from the last (hours)</span>
+        <input id="lookbackHours" type="number" min="1" max="168" step="1" />
+      </label>
+      <label class="field">
+        <span>Only these senders (optional Gmail search, e.g. <code>from:bank.com</code>)</span>
+        <input id="senderFilter" type="text" placeholder="(any sender)" autocomplete="off" spellcheck="false" />
+      </label>
+      <label class="toggles"><input id="includeAllCategories" type="checkbox" /> Also scan Promotions and Social</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Detection</legend>
+      <p class="hint">Codes shorter than the minimum score are ignored, which filters out order numbers and dates.</p>
+      <label class="field">
+        <span>Code lengths to accept</span>
+        <div id="lengths" class="checks"></div>
+      </label>
+      <label class="toggles"><input id="allowAlphanumeric" type="checkbox" /> Accept letter-and-number codes (e.g. <code>7F3K-9QX2</code>)</label>
+      <label class="field">
+        <span>Minimum confidence score: <output id="minScoreOut">30</output></span>
+        <input id="minScore" type="range" min="0" max="100" step="1" />
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Behaviour</legend>
+      <p class="hint">Auto-copy and notifications are defaults for accounts; each account can override them in its popup tab.</p>
+      <label class="toggles"><input id="autoCopy" type="checkbox" /> Copy new codes to the clipboard automatically</label>
+      <label class="toggles"><input id="notify" type="checkbox" /> Show a desktop notification when a code arrives</label>
+      <label class="toggles"><input id="autoFill" type="checkbox" /> Drop codes into on-page one-time-code fields (auto-fill)</label>
+      <p id="autoFillNote" class="hint"></p>
+      <div class="row">
+        <button id="grantSites">Grant site access</button>
+        <button id="revokeSites">Revoke site access</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Maintenance</legend>
+      <div class="row">
+        <button id="clearHistory">Clear captured code history</button>
+        <button id="clearClipboard">Clear the clipboard</button>
+      </div>
+    </fieldset>
+    </div>
+
+    <div id="tabHelp" class="guide" hidden>
+      <h2 style="border: none; padding: 0">Connect Gmail in two clicks</h2>
+      <p class="sub">
+        No Google Cloud project, OAuth client, or consent screen setup is required. VeriSnag ships with its own
+        Google OAuth client and uses PKCE; your refresh tokens stay in this browser.
+      </p>
+
+      <ol>
+        <li>
+          <div class="step-title">Connect your account</div>
+          <p class="sub">
+            On the <a href="#" id="helpToSettings">Settings</a> tab, click <strong>Connect another Gmail account</strong>.
+            Pick the Google account you want to watch and grant read-only access to Gmail.
+          </p>
+        </li>
+        <li>
+          <div class="step-title">Start copying codes</div>
+          <p class="sub">
+            The popup shows a tab per linked account. Codes are copied to your clipboard automatically and listed in
+            that account's history. Use <strong>Standby</strong> when you are waiting for a code to check every few seconds.
+          </p>
+        </li>
+        <li>
+          <div class="step-title">Want more than one Gmail account?</div>
+          <p class="sub">
+            Click <strong>Connect another Gmail account</strong> to link as many accounts as you like.
+            VeriSnag is completely free — no plans, subscriptions, or license keys.
+          </p>
+        </li>
+      </ol>
+
+      <div class="callout warn">
+        <strong>Google's "unverified app" warning.</strong> Gmail's read-only scope is classified as restricted by Google,
+        so while the app is awaiting Google's verification you may see a warning before granting access. Choose
+        <strong>Advanced → Continue to VeriSnag</strong>. Google also caps unverified OAuth apps at 100 Google accounts;
+        VeriSnag never sees your password or stores your mail on a server.
+      </div>
+
+      <div class="callout">
+        <strong>Troubleshooting.</strong>
+        <ul style="margin: 6px 0 0">
+          <li><code>403: access_denied</code> — Google blocked the restricted scope from an unverified app; allow the warning or retry after verification.</li>
+          <li><code>redirect_uri_mismatch</code> — only if you enabled a custom OAuth client under Advanced; register the loopback redirect URI there.</li>
+          <li>Nothing is captured — check the sender filter, the lookback window, and try <strong>Rescan mailbox</strong> in the popup.</li>
+          <li>Sign-in window closed without connecting — switch Sign-in redirect mode to <strong>Manual paste</strong> under Advanced.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="tabReadme" hidden>
+      <div id="readme" class="readme"></div>
+    </div>
+
+    <script src="options.js"></script>
+  </body>
+</html>

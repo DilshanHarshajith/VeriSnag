@@ -1,0 +1,8 @@
+# Local build credentials & private launch guide — never commit
+config.local.js
+dist/
+web-ext-artifacts/
+node_modules/
+**/.*
+!.web-extignore
+!.gitignore
